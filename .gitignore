@@ -1,0 +1,4 @@
+config.ini
+data/
+backups/
+__pycache__/

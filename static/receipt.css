@@ -1,0 +1,124 @@
+:root {
+  --page: #d5e0db; --paper: #fff; --ink: #10261f; --muted: #52665f; --line: #d7e2dd; --green: #0b5c48;
+  --lit: #f0b952; --lit-low: #ffdc92; --shut: #0e2b27; --soft: #cfe0d9;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; padding: 32px 20px; background: var(--page); color: var(--ink);
+  font: 400 16px/1.4 Archivo, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; -webkit-text-size-adjust: 100%;
+}
+h1, p, ol, dl, dd { margin: 0; padding: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid #0c7f64; outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.receipt, .after { width: 100%; max-width: 420px; margin: 0 auto; background: var(--paper); }
+
+/* The evening street: this tenant's building, with a lit window for what was paid. */
+.sky {
+  position: relative; isolation: isolate; overflow: hidden; padding: 16px 24px 12px; color: #fff;
+  background: linear-gradient(#0a2c30, #1c5452 58%, #c98d5b 118%);
+}
+.sky::after { content: ""; position: absolute; inset: auto 0 0; z-index: -1; height: 12px; background: #0a1f1d; border-top: 3px solid #51706a; }
+.skyline { position: absolute; inset: auto 0 0; z-index: -1; width: 100%; height: 150px; }
+.skyline .far { fill: #2b5f5a; }
+.skyline .near { fill: #17443f; }
+.sky :focus-visible { outline-color: var(--lit); }
+.top { min-height: 40px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 20px; line-height: 1.2; font-weight: 750; font-stretch: 115%; overflow-wrap: anywhere; }
+.brand svg { flex: none; width: 18px; height: 24px; }
+.copy { flex: none; min-height: 40px; margin-right: -8px; padding: 0 8px; border: 0; background: none; color: var(--soft); font: inherit; font-size: 15px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.copy:hover { color: #fff; }
+h1 { margin-top: 12px; font-size: 20px; line-height: 1.2; font-weight: 650; font-stretch: 108%; }
+.amount { margin-top: 4px; font-size: 60px; line-height: 1.05; font-weight: 760; font-stretch: 116%; letter-spacing: -0.035em; white-space: nowrap; }
+.amount.long { font-size: 42px; }
+.amount i { margin-right: 0.28em; font-size: 0.36em; font-style: normal; font-weight: 650; letter-spacing: 0; color: var(--soft); vertical-align: 0.95em; }
+.words { margin-top: 2px; font-size: 15px; color: var(--soft); }
+
+.house { margin-top: 30px; }
+.roof { display: flex; align-items: flex-end; justify-content: space-between; height: 38px; padding: 0 16px; color: #08201e; }
+.roof svg { height: 36px; width: auto; }
+.roof .line { height: 24px; }
+.pair { display: flex; justify-content: center; gap: 16px; padding: 18px 18px 0; list-style: none; background: #8c4d3a; border-top: 7px solid #b3664d; }
+.pair li {
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; flex: 0 1 calc(50% - 8px); min-width: 0; height: 108px; padding: 0 6px 9px;
+  border-radius: 70px 70px 0 0; border-bottom: 4px solid #c08a78; background: var(--shut); color: #d3e3dd; font-size: 15px; line-height: 1.25; text-align: center;
+}
+.pair b { font-size: 18px; font-weight: 700; }
+.pair .paid { background: linear-gradient(var(--lit), var(--lit-low)); color: #1d2a1c; }
+.pair .part { background: linear-gradient(to top, var(--lit-low), var(--lit) 58%, var(--shut) 58%); color: #1d2a1c; }
+.door-name { display: flex; justify-content: space-between; gap: 16px; padding: 12px 18px; background: #8c4d3a; font-size: 15px; font-weight: 650; overflow-wrap: anywhere; }
+.door-name span + span { flex: none; max-width: 50%; }
+
+dl { padding: 8px 24px; }
+dl > div { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0; }
+dl > div + div { border-top: 1px solid var(--line); }
+dt { flex: none; color: var(--muted); }
+dd { font-weight: 680; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+
+.help { padding: 14px 24px; border-top: 1px solid var(--line); font-size: 15px; color: var(--muted); }
+.actions { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); background: var(--paper); }
+.button { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 8px; border: 0; background: none; color: var(--green); font: inherit; font-size: 15px; font-weight: 680; text-align: center; text-decoration: none; cursor: pointer; }
+.button + .button { border-left: 1px solid var(--line); }
+.button:hover { background: #edf4f1; }
+.button:focus-visible { outline-offset: -4px; }
+.cancelled { padding: 14px 24px; background: #a3271b; color: #fff; font-weight: 650; }
+.corrected { padding: 10px 24px; background: #ffe3a1; font-size: 15px; }
+
+/* Asking for a whole year, and the page that answers it. */
+.ask { padding: 14px 24px; border-top: 1px solid var(--line); }
+.ask form { display: flex; align-items: center; gap: 10px; }
+.ask form:not(:first-child) { margin-top: 12px; }
+.ask label { flex: 1; color: var(--muted); }
+.ask :is(select, button) { min-height: 44px; padding: 0 14px; border: 1px solid #8fa59c; border-radius: 6px; background: var(--paper); color: var(--ink); font: inherit; font-weight: 650; }
+.ask button { border-color: var(--green); background: var(--green); color: #fff; cursor: pointer; }
+.asked { font-weight: 600; color: var(--green); }
+.asked + .asked { margin-top: 8px; }
+.months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 8px; padding: 16px 16px 0; list-style: none; background: #8c4d3a; border-top: 7px solid #b3664d; }
+.months li { display: flex; align-items: flex-end; justify-content: center; height: 54px; padding-bottom: 5px; border-radius: 26px 26px 0 0; border-bottom: 3px solid #c08a78; background: var(--shut); color: #d3e3dd; font-size: 14px; font-weight: 650; }
+.months .paid { background: linear-gradient(var(--lit), var(--lit-low)); color: #1d2a1c; }
+.months .part { background: linear-gradient(to top, var(--lit-low), var(--lit) 48%, var(--shut) 48%); color: #1d2a1c; }
+.months .none { background: #7b412f; color: #f0d5cb; border-bottom-color: transparent; }
+.all { padding: 12px 24px 6px; border-top: 1px solid var(--line); }
+h2 { margin: 6px 0; font-size: 18px; font-stretch: 108%; }
+.all ul { margin: 0; padding: 0; list-style: none; }
+.all li { border-bottom: 1px solid var(--line); break-inside: avoid; }
+.all a { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; text-decoration: none; }
+.all a:hover span b { text-decoration: underline; text-underline-offset: 3px; }
+.all b { font-weight: 680; font-variant-numeric: tabular-nums; }
+.all small { display: block; color: var(--muted); font-size: 14px; }
+.total { display: flex; justify-content: space-between; padding: 13px 0; font-size: 18px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(76px + env(safe-area-inset-bottom)); padding: 12px 18px; background: var(--ink); color: #fff; font-weight: 600; white-space: nowrap;
+  opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity 180ms, visibility 180ms;
+}
+.toast.show { opacity: 1; visibility: visible; }
+
+@media (max-width: 480px) {
+  body { padding: 0; background: var(--paper); }
+  .receipt, .after { max-width: none; }
+  .after { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+  .actions { position: fixed; inset: auto 0 0; padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (max-width: 350px) { .amount { font-size: 48px; } .amount.long { font-size: 34px; } .pair { padding: 14px 12px 0; gap: 10px; } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+@media print {
+  @page { size: A5; margin: 0; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { min-height: 0; padding: 0; background: #fff; }
+  .receipt, .after { max-width: none; }
+  .after { padding: 0; }
+  .house { margin-top: 12px; }
+  .pair li { height: 96px; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; padding: 6px 24px; }
+  dl > div { padding: 8px 0; font-size: 14px; gap: 12px; break-inside: avoid; }
+  dl > div + div { border-top: 0; } dl > div { border-bottom: 1px solid var(--line); }
+  .help { padding: 8px 24px; }
+  .actions, .toast, .ask { display: none; }
+  .yearly { page: year; }
+  .months li { height: 46px; }
+  .all a { padding: 5px 0; font-size: 14px; }
+  .all small { display: inline; margin-left: 10px; font-size: 13px; }
+}
+@page year { size: A4; margin: 12mm 0; }
+@page year:first { margin-top: 0; }
