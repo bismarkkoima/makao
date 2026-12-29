@@ -7,6 +7,7 @@
 <svg class="skyline" viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice"><path fill="#2b5f5a" d="M0 220V150h54v-26h48v40h40V96h58v52h36v-22h70v36h44V84l20-14 20 14v78h52v-40h62v24h40V72h16V52h6v20h16v88h56v-30h70v44h38V104h64v36h46V88h52v62h60v-34h44v46h52V62l14-10V22h4v30l14 10v96h58v-36h66v28h48v-54h56v72h44v-40h50V220z"/><path fill="#17443f" d="M0 220v-34h90v-22h70v30h110v-44h64v26h96v-16h52v32h120V98h-8q-2-12 16-15l6-9h28l6 9q18 3 16 15h-8v98h86v-38h74v24h120v-32h58v40h96v-26h80v20h110v-40h66v30h70v-18h60V220z"/></svg></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="lenses"></defs></svg>
 <main id="view"></main>
+<button id="orb" data-act="new" aria-label="New receipt"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav id="nav" class="bar" aria-label="Main"><i class="lens"></i>
 <button data-act="tab" data-tab="home"><svg viewBox="0 0 24 24"><path d="M6 21V10a6 6 0 0 1 12 0v11zM9.500 13h5M9.500 17h5"/></svg>Receipts</button>
 <button data-act="tab" data-tab="tenants"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 21a7.500 7.500 0 0 1 15 0"/></svg>Tenants</button>
@@ -17,5 +18,5 @@
 <div id="toast" role="status"></div>
 <input type="file" id="pick" hidden>
 <script src="lib/fonts.js"></script><script src="lib/jspdf.umd.min.js"></script><script src="lib/svg2pdf.umd.min.js"></script>
-<script src="receipt.js"></script><script src="app.js"></script>
+<script src="lib/scene3d.js"></script><script src="receipt.js"></script><script src="app.js"></script>
 </body></html>

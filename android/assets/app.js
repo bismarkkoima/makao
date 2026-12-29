@@ -88,9 +88,9 @@ const view = $('#view'), nav = $('#nav'), actions = $('#actions');
 const S = {screen: 'home', mode: 'month', y: new Date().getFullYear(), m: new Date().getMonth(), q: '', id: null};
 let ed = null; // {r, isNew, base}
 const TABS = ['home', 'tenants', 'settings'];
-function go(screen, extra) { Object.assign(S, {screen}, extra); draw(); scrollTo(0, 0); }
+function go(screen, extra) { S.born = false; base = null; Object.assign(S, {screen}, extra); draw(); scrollTo(0, 0); view.classList.remove('land'); void view.offsetWidth; view.classList.add('land'); }
 function bars() {
-  const tab = TABS.indexOf(S.screen); nav.hidden = tab < 0; actions.hidden = S.screen !== 'edit' && S.screen !== 'tenant' && S.screen !== 'show';
+  const tab = TABS.indexOf(S.screen); nav.hidden = $('#orb').hidden = tab < 0; document.body.classList.toggle('lite', !!db.settings.light); actions.hidden = S.screen !== 'edit' && S.screen !== 'tenant' && S.screen !== 'show';
   if (tab >= 0) { $('.lens').style.setProperty('--at', tab); $$('button', nav).forEach((b, i) => i === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current')); lens(nav); }
   actions.className = 'bar' + (S.screen === 'show' ? ' duo' : '');
   if (S.screen === 'edit') actions.innerHTML = '<button class="gold" data-act="save">Save and view receipt</button>';
@@ -98,7 +98,7 @@ function bars() {
   if (S.screen === 'show') actions.innerHTML = '<button data-act="edit">Edit</button><button class="gold" data-act="print">Print</button>';
   lens(actions);
 }
-function draw() { view.innerHTML = ({home, tenants, settings, edit, tenant, show})[S.screen](); bars(); if (S.screen === 'edit') live(); }
+function draw() { view.innerHTML = ({home, tenants, settings, edit, tenant, show})[S.screen](); bars(); street(); if (S.screen === 'edit') live(); }
 const seg = (name, opts, val) => `<div class="seg" role="group" data-seg="${name}" style="--n:${opts.length};--at:${Math.max(0, opts.findIndex(o => o[0] === val))}"><i></i>${opts.map(o => `<button type="button" data-act="seg" data-v="${o[0]}" aria-pressed="${o[0] === val}">${o[1]}</button>`).join('')}</div>`;
 const headBar = (title, right) => `<header class="top"><button class="round glass" data-act="back" aria-label="Back">${icon('back')}</button><h1>${esc(title)}</h1>${right || ''}</header>`;
 
@@ -117,22 +117,75 @@ function listHTML() {
   return `<div class="glass empty"><h2>${db.receipts.length ? 'Nothing received in ' + (S.mode === 'month' ? MONTHS[S.m] + ' ' + S.y : S.y) : 'Write your first receipt'}</h2><p>${db.receipts.length ? 'Receipts show here by the date they were paid.' : 'Fill in the tenant and the rent. Everything stays on this phone.'}</p><button class="btn gold" data-act="new">New receipt</button></div>`;
 }
 function home() {
-  const yr = S.mode === 'year', l = db.receipts.filter(r => paidIn(r, S.y, yr ? null : S.m)), a = money(sum(l)), owe = l.reduce((t, r) => t + Receipt.arrears(r), 0);
-  return `<header class="top">${MARK}<h1>${esc(db.settings.brand || 'Receipts')}</h1><button class="round gold" data-act="new" aria-label="New receipt">${icon('plus')}</button></header>
+  const W = windowsNow(), yr = S.mode === 'year', l = db.receipts.filter(r => paidIn(r, S.y, yr ? null : S.m)), a = money(sum(l)), owe = l.reduce((t, r) => t + Receipt.arrears(r), 0);
+  return `<header class="top">${MARK}<h1>${esc(db.settings.brand || 'Receipts')}</h1></header>
+  <p class="lead">${yr ? S.y : MONTHS[S.m] + ' ' + S.y} rent received</p>
+  <p class="big" style="font-size:${Math.min(62, Math.floor(440 / Math.max(6, a.length)))}px"><i>${esc(db.settings.currency)}</i>${flip(a)}</p>
+  <div id="stage">${W.map(w => `<button class="sr" data-act="win" data-id="${w.id}">${esc(saying(w))}</button>`).join('')}</div>
   <div class="glass hero">${seg('mode', [['month', 'Monthly'], ['year', 'Yearly']], S.mode)}
   <div class="step"><button data-act="step" data-d="-1" aria-label="Earlier">${icon('back')}</button><b>${yr ? S.y : MONTHS[S.m] + ' ' + S.y}</b><button data-act="step" data-d="1" aria-label="Later">${icon('next')}</button></div>
-  <p class="big" style="font-size:${Math.min(50, Math.floor(400 / Math.max(6, a.length)))}px"><i>${esc(db.settings.currency)}</i>${a}</p>
-  <p class="sub">${l.length ? `Received on ${l.length} receipt${l.length > 1 ? 's' : ''}${owe ? `. ${esc(db.settings.currency)} ${money(owe)} in arrears` : ''}` : 'No receipts yet'}</p>
-  ${yr ? `<div class="windows">${MONTHS.map((m, i) => { const t = db.receipts.filter(r => paidIn(r, S.y, i)).length; return `<button class="${t ? 'lit' : ''}" data-act="month" data-m="${i}" aria-label="${m}, ${t} receipts">${m.slice(0, 3)}</button>`; }).join('')}</div>` : ''}</div>
+  <dl class="facts"><div><dt>${yr ? 'Months paid' : 'Homes paid'}</dt><dd>${W.filter(w => w.state === 1).length}<small> of ${W.length}</small></dd></div><div><dt>Receipts</dt><dd>${l.length}</dd></div><div><dt>Arrears</dt><dd${owe >= 100000 ? ' style="font-size:16px"' : ''}>${owe ? money(Math.round(owe)) : 'Nil'}</dd></div></dl></div>
   <div class="find"><input class="in" id="q" type="search" placeholder="Search all receipts" aria-label="Search all receipts" value="${esc(S.q)}">${l.length ? `<button class="round glass" data-act="csv" aria-label="Save this list as a spreadsheet">${icon('down')}</button>` : ''}</div>
   <div id="list">${listHTML()}</div>`;
 }
 function tenants() {
-  const l = db.tenants.slice().sort((a, b) => a.tenant.localeCompare(b.tenant));
-  return `<header class="top"><h1>Tenants</h1><button class="round gold" data-act="newTenant" aria-label="Add a tenant">${icon('plus')}</button></header>` + (l.length
-    ? `<div class="glass list">${l.map(t => `<button class="row" data-act="tenant" data-id="${t.id}"><i class="pane"></i><span><b>${esc(t.tenant)}</b><small>${esc([t.house && 'House ' + t.house, t.property].filter(Boolean).join(', '))}</small></span><b>${t.rent ? money(num(t.rent)) : ''}<small>${t.cycle === 'yearly' ? 'a year' : 'a month'}</small></b></button>`).join('')}</div>`
-    : '<div class="glass empty"><h2>No tenants saved</h2><p>Save a tenant once, then their receipts fill themselves in. Anyone you write a receipt for is saved here too.</p><button class="btn gold" data-act="newTenant">Add a tenant</button></div>');
+  const l = db.tenants.slice().sort(byHouse), d = new Date(), y = d.getFullYear(), m = d.getMonth();
+  return `<header class="top"><h1>Tenants</h1><button class="round glass" data-act="newTenant" aria-label="Add a tenant">${icon('plus')}</button></header>` + (l.length
+    ? `<p class="lead" style="margin:-8px 0 16px">An open door has paid for ${MONTHS[m]}</p><div class="doors">${l.map(t => { const p = paidFor(t, y, m).s; return `<button class="glass home" data-act="tenant" data-id="${t.id}">${door(t.house || '', p)}<b>${esc(t.tenant)}</b><small>${esc(t.property || '')}</small><span class="tag s${p}">${p === 1 ? 'Paid' : p ? 'Part paid' : 'Not paid'}</span></button>`; }).join('')}</div>`
+    : '<div class="glass empty">' + door('', 0, 'lg') + '<h2>No tenants saved</h2><p>Save a tenant once, then their receipts fill themselves in. Anyone you write a receipt for is saved here too.</p><button class="btn gold" data-act="newTenant">Add a tenant</button></div>');
 }
+
+/* ---------- 3D pieces ---------- */
+const TOK = {rent: ['gold', '<path d="M4 8h16v10H4zM4 11h16M8 15h3"/>'], home: ['brick', '<path d="M5 21V10a7 7 0 0 1 14 0v11zM10 21v-6h4v6"/>'], pay: ['teal', '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/>'],
+  lines: ['cream', '<path d="M5 6h14M5 12h14M5 18h9"/>'], text: ['teal', '<path d="M5 19l1-4L16 5l3 3L9 18zM14 7l3 3"/>'], eye: ['gold', '<path d="M3 12s3.500-6 9-6 9 6 9 6-3.500 6-9 6-9-6-9-6z"/><circle cx="12" cy="12" r="2.500"/>'],
+  shop: ['brick', '<path d="M4 9l1-4h14l1 4M5 9v11h14V9M4 9h16M10 20v-6h4v6"/>'], safe: ['teal', '<path d="M12 3l7 3v6c0 5-3.500 8-7 9-3.500-1-7-4-7-9V6zM9 12l2 2 4-4"/>'], glass: ['cream', '<path d="M12 3l1.800 5.200L19 10l-5.200 1.800L12 17l-1.800-5.200L5 10l5.200-1.800zM19 16v4M17 18h4"/>']};
+const tok = k => `<i class="tok ${TOK[k][0]}"><svg viewBox="0 0 24 24">${TOK[k][1]}</svg></i>`;
+const h2 = (k, t) => `<h2 class="hd">${tok(k)}${t}</h2>`;
+const flip = s => `<span class="flip" aria-hidden="true">${[...s].map((c, i) => `<b style="--i:${i}">${c}</b>`).join('')}</span><span class="sr">${s}</span>`;
+const door = (n, st, x) => `<i class="door s${st} ${x || ''}"><i class="room"></i><i class="leaf"><em>${esc(n)}</em><u></u></i></i>`;
+/* Did this tenant pay for that month? 1 yes, 2 in part, 0 no */
+const theirs = (r, t) => (r.tenant || '').toLowerCase() === t.tenant.toLowerCase() && (r.house || '') === (t.house || '');
+function paidFor(t, y, m) {
+  let best = 0, id = null;
+  for (const r of db.receipts) {
+    if (!theirs(r, t)) continue;
+    const i = y * 12 + m - (+r.year * 12 + +r.month); if (i < 0 || i >= Receipt.span(r)) continue;
+    const s = r.cycle === 'yearly' ? Receipt.monthStates(r)[i] : num(r.amount) < Receipt.due(r) ? 2 : 1;
+    if (s === 1) return {s, id: r.id}; if (s) { best = s; id = r.id; }
+  }
+  return {s: best, id};
+}
+const byHouse = (a, b) => (a.property || '').localeCompare(b.property || '') || (a.house || '').localeCompare(b.house || '', undefined, {numeric: true}) || a.tenant.localeCompare(b.tenant);
+function windowsNow() {
+  if (S.mode === 'year') return MONTHS.map((m, i) => ({id: 'm' + i, label: m.slice(0, 3), state: db.receipts.some(r => paidIn(r, S.y, i)) ? 1 : 0, say: m}));
+  return db.tenants.slice().sort(byHouse).slice(0, 30).map(t => { const p = paidFor(t, S.y, S.m); return {id: t.id, label: t.house || t.tenant.replace(/^(mrs?|ms|miss|dr)\.?\s+/i, '').split(' ')[0], state: p.s, say: t.tenant}; });
+}
+const saying = w => `${w.say}, ${w.state === 1 ? 'paid' : w.state ? 'part paid' : 'not paid'}`;
+function pickWindow(id) {
+  if (S.screen !== 'home') return;
+  if (S.mode === 'year') return act.month({dataset: {m: id.slice(1)}});
+  const t = db.tenants.find(x => x.id === id); if (!t) return;
+  const p = paidFor(t, S.y, S.m); if (p.id) return go('show', {id: p.id});
+  newReceipt(t); if (ed.r.cycle === 'monthly') { ed.r.year = S.y; ed.r.month = S.m; ed.base = JSON.stringify(ed.r); draw(); }
+}
+function street() {
+  const el = $('#stage'); if (!el) return Street.leave();
+  const w = windowsNow(), n = w.length, cols = S.mode === 'year' ? 6 : n <= 6 ? 3 : n <= 12 ? 4 : n <= 20 ? 5 : 6;
+  const names = [...new Set(db.tenants.map(t => t.property).filter(Boolean))];
+  const ok = Street.mount(el, {cols, windows: w.map(({id, label, state}) => ({id, label, state})), sign: names.length === 1 && names[0].length < 22 ? names[0] : db.settings.brand, light: db.settings.light, pick: pickWindow, say: 'A building with a lit window for each rent paid'});
+  if (!ok) { el.className = 'glass flat'; el.innerHTML = `<div class="windows" style="margin:0">${w.map(x => `<button class="${x.state ? 'lit' : ''}" data-act="win" data-id="${x.id}">${esc(x.label)}</button>`).join('') || '<p class="sub">Save a tenant to see their window here.</p>'}</div>`; }
+}
+/* The receipt leans with your finger, or with the phone if it has a motion sensor */
+let lean = null, base = null;
+function setLean(x, y) { const t = $('.tilt'); if (!t) return; t.style.setProperty('--rx', (-y * 7).toFixed(2) + 'deg'); t.style.setProperty('--ry', (x * 11).toFixed(2) + 'deg'); t.style.setProperty('--gx', (50 + x * 60).toFixed(1) + '%'); t.style.setProperty('--on', Math.min(1, Math.hypot(x, y) * 1.4).toFixed(2)); }
+document.addEventListener('pointerdown', e => { const t = e.target.closest('.tilt'); if (t && !db.settings.light) lean = t; });
+document.addEventListener('pointermove', e => { if (!lean) return; const b = lean.getBoundingClientRect(); setLean(Math.max(-1, Math.min(1, (e.clientX - b.left) / b.width * 2 - 1)), Math.max(-1, Math.min(1, (e.clientY - b.top) / Math.min(b.height, innerHeight) * 2 - 1))); });
+['pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, () => { if (lean) { lean = null; setLean(0, 0); } }));
+addEventListener('deviceorientation', e => {
+  if (e.gamma == null || lean || S.screen !== 'show' || db.settings.light) return;
+  if (!base) base = {g: e.gamma, b: e.beta}; base.g += (e.gamma - base.g) * .01; base.b += (e.beta - base.b) * .01;
+  const c = v => Math.max(-1, Math.min(1, v / 26)); setLean(c(e.gamma - base.g), c(e.beta - base.b) * .5);
+});
 
 /* form fields; data-k is a path into the object being edited */
 const get = (o, k) => k.split('.').reduce((a, p) => a == null ? a : a[p], o);
@@ -152,27 +205,27 @@ function edit() {
   const r = ed.r, yr = r.cycle === 'yearly', names = [...new Set(db.tenants.map(t => t.tenant).filter(Boolean))], props = [...new Set(db.tenants.map(t => t.property).filter(Boolean))];
   const open = S.open || {};
   return headBar(ed.isNew ? 'New receipt' : 'Edit receipt') + `
-  <section class="glass"><h2>Rent</h2>${seg('cycle', [['monthly', 'Monthly'], ['yearly', 'Yearly']], r.cycle)}
+  <section class="glass">${h2('rent', 'Rent')}${seg('cycle', [['monthly', 'Monthly'], ['yearly', 'Yearly']], r.cycle)}
   <div class="two">${pickBox(r, 'month', yr ? 'Year starts in' : 'Month', MONTHS.map((m, i) => [i, m]))}${pickBox(r, 'year', 'Year', years(r.year))}</div>
   ${f(r, 'amount', `Amount received (${esc(db.settings.currency)})`, {mode: 'decimal', cls: 'money', ph: '0'})}
   <div class="two">${f(r, 'rent', yr ? 'Yearly rent' : 'Monthly rent', {mode: 'decimal', ph: 'Same'})}${f(r, 'arrears', 'Arrears owed', {mode: 'decimal', ph: '0'})}</div>
   <div class="two">${yr ? '' : pickBox(r, 'months', 'Months covered', Array.from({length: 11}, (_, i) => [i + 1, i + 1]))}${f(r, 'rentNote', 'Word after the rent', {ph: 'None'})}</div>
   ${yr ? '<div class="f"><span>Months paid</span><div class="windows" id="lit" style="margin-top:0"></div><small>Worked out from the amount. Tap a month to change it.</small></div>' : ''}</section>
-  <section class="glass"><h2>Tenant and house</h2>
+  <section class="glass">${h2('home', 'Tenant and house')}
   ${f(r, 'tenant', 'Tenant', {ph: 'Mr. or Ms. and full name', list: 'names', cap: 'words'})}<datalist id="names">${names.map(n => `<option value="${esc(n)}">`).join('')}</datalist>
   <div class="two">${f(r, 'phone', 'Phone', {type: 'tel', ph: '07'})}${f(r, 'house', 'House No.')}</div>
   ${f(r, 'property', 'Property', {list: 'props', cap: 'words', ph: 'Building and town'})}<datalist id="props">${props.map(n => `<option value="${esc(n)}">`).join('')}</datalist></section>
-  <section class="glass"><h2>Payment</h2>
+  <section class="glass">${h2('pay', 'Payment')}
   <div class="two">${f(r, 'date', 'Paid on', {type: 'date'})}${f(r, 'time', 'Time', {type: 'time'})}</div>
   <div class="two">${f(r, 'method', 'Paid by', {list: 'ways'})}${f(r, 'code', 'M-Pesa code', {cap: 'characters'})}</div><datalist id="ways"><option value="M-Pesa"><option value="Cash"><option value="Bank transfer"><option value="Cheque"></datalist>
   <div class="two">${f(r, 'number', 'Receipt No.')}${f(r, 'by', 'Received by', {cap: 'words'})}</div>
   ${f(r, 'note', 'Note')}</section>
-  <section class="glass"><details data-d="rows" ${open.rows ? 'open' : ''}><summary>Lines on the receipt</summary><small class="hint">Switch a line on or off, or type your own wording. Empty lines are left out.</small>${rowsEditor(r)}</details></section>
-  <section class="glass"><details data-d="text" ${open.text ? 'open' : ''}><summary>Change any wording</summary><small class="hint">The pale text is what the receipt says now. Type over it to change it.</small>
+  <section class="glass"><details data-d="rows" ${open.rows ? 'open' : ''}><summary>${tok('lines')}Lines on the receipt</summary><small class="hint">Switch a line on or off, or type your own wording. Empty lines are left out.</small>${rowsEditor(r)}</details></section>
+  <section class="glass"><details data-d="text" ${open.text ? 'open' : ''}><summary>${tok('text')}Change any wording</summary><small class="hint">The pale text is what the receipt says now. Type over it to change it.</small>
   ${f(r, 'text.title', 'Heading')}${f(r, 'text.words', 'Amount in words')}
   ${yr ? '' : `<div class="two">${f(r, 'text.paidHead', 'Lit window')}${f(r, 'text.paidSub', 'Under it')}</div><div class="two">${f(r, 'text.nextHead', 'Dark window')}${f(r, 'text.nextSub', 'Under it')}</div>`}
   <div class="two">${f(r, 'text.wallLeft', 'Wall, left')}${f(r, 'text.wallRight', 'Wall, right')}</div>${area(r, 'footer', 'Line at the bottom', 'None')}</details></section>
-  <section class="glass"><h2>Preview</h2><div class="paper" id="mini"></div></section>`;
+  <section class="glass">${h2('eye', 'Preview')}<div class="tilt"><div class="paper" id="mini"></div></div></section>`;
 }
 let lt;
 function live() { // refresh the preview and the automatic wording
@@ -188,12 +241,13 @@ function live() { // refresh the preview and the automatic wording
 function show() {
   const r = db.receipts.find(x => x.id === S.id); if (!r) { S.screen = 'home'; return home(); }
   return headBar(r.number || 'Receipt', `<button class="round glass" data-act="more" aria-label="More">${icon('more')}</button>`) +
-  `<div class="paper">${Receipt.svg(r, db.settings).svg}<div class="acts"><button data-act="pdf">Save PDF</button><button data-act="wa">WhatsApp</button><button data-act="jpg">Save JPG</button></div></div>
-  <div style="margin-top:16px">${seg('page', [['receipt', 'Receipt size PDF'], ['a4', 'A4 PDF']], db.settings.page)}</div>`;
+  `<div class="${S.born ? 'slot' : ''}"><div class="tilt"><div class="paper">${Receipt.svg(r, db.settings).svg}<div class="acts"><button data-act="pdf">Save PDF</button><button data-act="wa">WhatsApp</button><button data-act="jpg">Save JPG</button></div></div></div></div>
+  <div style="margin-top:26px">${seg('page', [['receipt', 'Receipt size PDF'], ['a4', 'A4 PDF']], db.settings.page)}</div>`;
 }
 function tenant() {
   const t = S.t;
-  return headBar(t.isNew ? 'Add a tenant' : t.tenant || 'Tenant') + (t.isNew ? '' : `<button class="btn gold wide" style="margin-bottom:14px" data-act="receiptFor">New receipt for ${esc(t.tenant)}</button>`) +
+  const n = new Date(), p = t.isNew ? 0 : paidFor(t, n.getFullYear(), n.getMonth()).s;
+  return headBar(t.isNew ? 'Add a tenant' : t.tenant || 'Tenant') + `<div class="porch">${door(t.house || '', p, 'xl')}</div>` + (t.isNew ? '' : `<button class="btn gold wide" style="margin-bottom:14px" data-act="receiptFor">New receipt for ${esc(t.tenant)}</button>`) +
   `<section class="glass">${f(t, 'tenant', 'Name', {cap: 'words', ph: 'Mr. or Ms. and full name'})}<div class="two">${f(t, 'phone', 'Phone', {type: 'tel'})}${f(t, 'house', 'House No.')}</div>${f(t, 'property', 'Property', {cap: 'words'})}
   <div class="f"><span>Pays rent</span>${seg('tcycle', [['monthly', 'Monthly'], ['yearly', 'Yearly']], t.cycle)}</div>${f(t, 'rent', `Rent (${esc(db.settings.currency)})`, {mode: 'decimal'})}</section>` +
   (t.isNew ? '' : '<button class="btn glass wide" data-act="delTenant">Remove tenant</button>');
@@ -201,15 +255,15 @@ function tenant() {
 function settings() {
   const s = db.settings;
   return `<header class="top"><h1>Settings</h1></header>
-  <section class="glass"><h2>Your business</h2>${f(s, 'brand', 'Name on the receipt', {cap: 'words'})}
+  <section class="glass">${h2('shop', 'Your business')}${f(s, 'brand', 'Name on the receipt', {cap: 'words'})}
   <div class="logo">${s.logo ? `<img src="${esc(s.logo)}" alt="Your logo">` : MARK}<button class="btn glass" data-act="logo">${s.logo ? 'Change logo' : 'Use my own logo'}</button>${s.logo ? '<button class="btn" data-act="noLogo">Remove</button>' : ''}</div>
   ${f(s, 'by', 'Received by', {cap: 'words', ph: 'Your name or agent'})}${area(s, 'footer', 'Line at the bottom', 'Something not right? Call 07...')}</section>
-  <section class="glass"><h2>New receipts</h2><div class="two">${f(s, 'prefix', 'Number starts with')}${f(s, 'next', 'Next number', {mode: 'numeric'})}</div>
+  <section class="glass">${h2('pay', 'New receipts')}<div class="two">${f(s, 'prefix', 'Number starts with')}${f(s, 'next', 'Next number', {mode: 'numeric'})}</div>
   <div class="two">${f(s, 'currency', 'Currency')}${f(s, 'unit', 'In words')}</div><div class="two">${f(s, 'rentNote', 'Word after the rent', {ph: 'None'})}${f(s, 'method', 'Usually paid by')}</div>
   <details style="margin-top:20px" data-d="rows" ${(S.open || {}).rows ? 'open' : ''}><summary>Lines on every new receipt</summary><small class="hint">Switch on Paid on, Receipt No. or M-Pesa code to print them.</small>${rowsEditor(s)}</details></section>
-  <section class="glass"><h2>Keep it safe</h2><p class="hint" style="margin:0 0 14px">Everything is stored only on this phone. If the app is removed or the phone is lost, only a backup brings it back.</p>
+  <section class="glass">${h2('safe', 'Keep it safe')}<p class="hint" style="margin:0 0 14px">Everything is stored only on this phone. If the app is removed or the phone is lost, only a backup brings it back.</p>
   <div class="stack"><button class="btn gold" data-act="backup">Save a backup</button><button class="btn glass" data-act="restore">Bring back a backup</button><button class="btn glass" data-act="pin">${s.pin ? 'Change or remove the PIN' : 'Lock the app with a PIN'}</button></div></section>
-  <section class="glass"><div class="line" style="margin:0"><span><b>Simple bars</b><small class="hint" style="margin:2px 0 0">Turn on if the app feels slow.</small></span><span class="sw"><input type="checkbox" data-k="light" ${s.light ? 'checked' : ''} aria-label="Simple bars"><i></i></span></div></section>`;
+  <section class="glass"><div class="line" style="margin:0">${tok('glass')}<span style="flex:1"><b>Lighter effects</b><small class="hint" style="margin:2px 0 0">Turn on if the app feels slow.</small></span><span class="sw"><input type="checkbox" data-k="light" ${s.light ? 'checked' : ''} aria-label="Lighter effects"><i></i></span></div></section>`;
 }
 
 /* ---------- actions ---------- */
@@ -243,7 +297,8 @@ function saveReceipt() {
   }
   db.draft = null; clearTimeout(st);
   if (!save()) return;
-  ed = null; go('show', {id: r.id});
+  const fresh = ed.isNew; ed = null; go('show', {id: r.id});
+  if (fresh && !db.settings.light) { S.born = true; draw(); }
 }
 function leave() {
   if (S.screen === 'edit') {
@@ -300,9 +355,9 @@ function pinSheet() {
 }
 function lock() {
   if (!db.settings.pin) return; const l = $('#lock'); if (!l.hidden) return;
-  l.innerHTML = `<form class="glass">${MARK}<h1 style="margin-top:10px">${esc(db.settings.brand)}</h1><input class="in" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" autocomplete="off"><button class="btn gold wide">Open</button></form>`;
+  l.innerHTML = `<form class="glass">${door('', 0, 'xl')}<h1 style="margin-top:10px">${esc(db.settings.brand)}</h1><input class="in" type="password" inputmode="numeric" placeholder="PIN" aria-label="PIN" autocomplete="off"><button class="btn gold wide">Open</button></form>`;
   l.hidden = false;
-  $('form', l).onsubmit = async e => { e.preventDefault(); const i = $('input', l); if (await hash(i.value, db.settings.salt) === db.settings.pin) { l.hidden = true; l.innerHTML = ''; } else { i.value = ''; toast('Wrong PIN'); } };
+  $('form', l).onsubmit = async e => { e.preventDefault(); const i = $('input', l); if (await hash(i.value, db.settings.salt) === db.settings.pin) { $('.door', l).classList.replace('s0', 's1'); i.blur(); setTimeout(() => { l.hidden = true; l.innerHTML = ''; }, db.settings.light ? 0 : 650); } else { i.value = ''; toast('Wrong PIN'); } };
 }
 let away = 0;
 document.addEventListener('visibilitychange', () => { if (document.hidden) { away = Date.now(); clearTimeout(st); save(); } else if (away && Date.now() - away > 60000) lock(); });
@@ -323,6 +378,7 @@ function restore(file) {
 const act = {
   tab: b => go(b.dataset.tab), back: leave, new: () => newReceipt(), save: saveReceipt, edit: () => startEdit(clone(cur()), false),
   open: b => go('show', {id: b.dataset.id}), pdf: () => out('pdf'), jpg: () => out('jpg'), wa: () => out('wa'), print: () => out('print'), csv,
+  win: b => pickWindow(b.dataset.id),
   month: b => { S.mode = 'month'; S.m = +b.dataset.m; draw(); },
   step: b => { const d = +b.dataset.d; if (S.mode === 'year') S.y += d; else { const t = S.y * 12 + S.m + d; S.y = Math.floor(t / 12); S.m = t % 12; } S.q = ''; draw(); },
   seg: b => {

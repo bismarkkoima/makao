@@ -1,0 +1,7 @@
+{
+  "name": "makao-receipts-scene",
+  "private": true,
+  "description": "Only needed to rebuild the 3D building: npm install && npm run build",
+  "scripts": {"build": "esbuild scene/scene.js --bundle --minify --format=iife --target=chrome80 --legal-comments=eof --outfile=assets/lib/scene3d.js"},
+  "devDependencies": {"esbuild": "^0.25.0", "three": "^0.188.0"}
+}
