@@ -1,0 +1,24 @@
+# Makao Receipts for Android
+
+Writes the Makao rent receipt on a phone, with no internet. Records stay on that phone.
+
+- Monthly receipts show a lit window for the month paid and a dark one for the next. Yearly receipts show all twelve months.
+- Every line can be changed, switched off or added: names, dates, amounts, wording and logo.
+- Saves a PDF or a JPG, prints on A4, and shares to WhatsApp.
+- Totals by month or year, a tenant list, a spreadsheet export, backups and an optional PIN.
+
+It does not sync with the Makao website: receipts written here are separate records.
+
+## Build
+    KEYSTORE=/path/to/key.jks KEYPASS=... ./build.sh
+`build.sh` lists the packages it needs. Never commit the signing key. Android only installs an update that is signed with the same key.
+
+## Files
+- `assets/receipt.js` draws the receipt once as SVG, and makes the JPG and PDF from it.
+- `assets/app.js`, `assets/app.css` are the screens.
+- `src/` is the Android part: storing, saving, sharing and printing.
+
+To look at it on a computer, open `assets/index.html` in Chrome.
+
+## Licences
+jsPDF and svg2pdf.js are MIT. The Archivo font is SIL OFL 1.1. Their licences are in `assets/lib`.

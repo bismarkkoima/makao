@@ -56,3 +56,6 @@ https, then run `python app.py adduser` in the host's terminal. Check that `data
 
 The site loads the Archivo font from Google Fonts. Without internet access to Google they fall back to the
 device's own font and still work. The receipts tenants open do the same.
+
+## Android app
+An offline receipt maker for phones is in `android/`. See `android/README.md`.
