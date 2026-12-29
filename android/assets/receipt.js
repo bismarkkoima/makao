@@ -122,6 +122,9 @@ function svg(r, s) {
   const id = 'g' + (++uid), a = auto(r, s), P = k => pick(r, a, k), W = 780, L = 48, RT = 732;
   const amt = money(num(r.amount)), cur = s.currency || 'KES';
   let body = '', y = 904;
+  const lines = r.rows.filter(w => w.on).map(w => [rowLabel(w, r), rowValue(w, r, s), w.k]).filter(w => String(w[1]).trim());
+  const rich = r.look && r.look !== 'classic' ? drawLook(r, s, r.look, {T, R, fit, wrap, width, pick, auto, monthStates, rows: lines, id, MONTHS, dateText, esc, part: num(r.amount) < due(r), amt, cur}) : null;
+  if (rich) return finish(rich.o, rich.body, rich.y, rich.defs, rich.paper);
   // header
   let o = `<rect width="780" height="904" fill="url(#${id}s)"/>`;
   if (s.logo) o += `<image x="48" y="40" width="${s.logoW || 54}" height="54" preserveAspectRatio="xMinYMid meet" href="${esc(s.logo)}"/>`;
@@ -160,16 +163,18 @@ function svg(r, s) {
   const ls = fit(wls, 'R6', 30, 612 - width(wr, 'R6', rs) - 24);
   o += T(84, 843, 'R6', ls, '#fff', wls) + T(696, 843, 'R6', rs, '#fff', wr, 'end');
   // rows
-  const rows = r.rows.filter(w => w.on).map(w => [rowLabel(w, r), rowValue(w, r, s)]).filter(w => String(w[1]).trim());
   y = 918;
-  rows.forEach(([lb, v], i) => {
+  lines.forEach(([lb, v], i) => {
     if (i) body += R(48, +(y - 1).toFixed(1), 684, 2, '#d7e2dd');
     const lsz = fit(lb, 'R4', 32, 330), lw = width(lb, 'R4', lsz), ln = wrap(v, 'R6', 32, 684 - lw - 32);
     body += T(48, +(y + 65).toFixed(1), 'R4', lsz, '#52665f', lb);
     ln.forEach((t, j) => { body += T(732, +(y + 65 + j * 40).toFixed(1), 'R6', 32, '#10261f', t, 'end'); });
     y += 106.4 + (ln.length - 1) * 40;
   });
-  let H = Math.ceil(y + 16);
+  return finish(o, body, y + 16, '', '#ffffff');
+
+  function finish(o, body, end, defs, paper) {
+  let H = Math.ceil(end);
   const foot = (r.footer != null ? r.footer : s.footer) || '';
   if (foot.trim()) {
     const fl = wrap(foot, 'R4', 27, 684), fh = 44 + fl.length * 36;
@@ -178,10 +183,11 @@ function svg(r, s) {
     H += fh;
   }
   return {w: W, h: H, svg: `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 780 ${H}" width="780" height="${H}">
-<defs><linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2c30"/><stop offset="0.58" stop-color="#1c5351"/><stop offset="1" stop-color="#957c58"/></linearGradient>
+<defs>${defs || `<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a2c30"/><stop offset="0.58" stop-color="#1c5351"/><stop offset="1" stop-color="#957c58"/></linearGradient>
 <linearGradient id="${id}p" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e2b27"/><stop offset="0.42" stop-color="#0e2b27"/><stop offset="0.42" stop-color="#f0b952"/><stop offset="1" stop-color="#ffdc92"/></linearGradient>
-<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b952"/><stop offset="1" stop-color="#ffdd93"/></linearGradient></defs>
-<rect width="780" height="${H}" fill="#ffffff"/>${o}${body}</svg>`};
+<linearGradient id="${id}w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f0b952"/><stop offset="1" stop-color="#ffdd93"/></linearGradient>`}</defs>
+<rect width="780" height="${H}" fill="${paper}"/>${o}${body}</svg>`};
+  }
 }
 
 /* ---------- export ---------- */

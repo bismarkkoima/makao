@@ -1,4 +1,4 @@
-:root{--ink:#f4faf7;--soft:#cfe0d9;--lit:#f0b952;--low:#ffdc92;--dark:#08201e;--rim:rgba(255,255,255,.42);--ease:cubic-bezier(.3,1.35,.45,1)}
+:root{--ink:#f4faf7;--soft:#cfe0d9;--lit:#f0b952;--low:#ffdc92;--dark:#08201e;--rim:rgba(255,255,255,.42);--solid:rgba(16,58,57,.96);--ease:cubic-bezier(.3,1.35,.45,1)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html{background:#0a1f1d}
@@ -239,3 +239,65 @@ summary::after{margin-left:auto}
 .lite *,.lite #view.land>*{animation:none!important;transition-duration:.01s!important}
 body{-webkit-user-select:none;user-select:none}
 input,textarea{-webkit-user-select:text;user-select:text}
+
+/* ===== Receipt designs ===== */
+.looks{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:0 0 26px}
+.looks button{min-width:0;padding-bottom:4px;font:14px R6;color:var(--soft)}
+.looks i{display:block;height:104px;margin-bottom:9px;overflow:hidden;border-radius:15px;box-shadow:0 0 0 1px rgba(255,255,255,.3),0 4px 0 rgba(17,60,58,.95),0 12px 16px -4px rgba(2,14,15,.5);transition:transform .25s var(--ease)}
+.looks svg{display:block;width:100%;height:auto;margin-top:-52%}
+.looks [data-look=classic] svg{margin-top:-50%}
+.looks [aria-pressed=true]{color:var(--ink)}
+.looks [aria-pressed=true] i{transform:translateY(-3px);box-shadow:0 0 0 3px #f6c766,0 7px 0 1px #a8702a,0 16px 18px -4px rgba(2,14,15,.55)}
+.turn .paper{animation:turn .6s cubic-bezier(.2,.8,.3,1)}
+@keyframes turn{from{transform:rotateY(-68deg) scale(.94)}}
+
+/* ===== Light mode: the same street in the morning ===== */
+.day{--ink:#0c302c;--soft:#3d5a53;--solid:rgba(250,253,250,.97);background:#e9d9bd}
+.day .scene{background:linear-gradient(#bfe3e6,#dcefe9 45%,#fbeeD3 86%,#f9e2bd)}
+.day .scene::after{background:#d8c8a8;border-top-color:#fffaf0}
+.day .sun{background:radial-gradient(#fff3c9 0,rgba(255,214,120,.7) 32%,rgba(255,214,120,0) 70%)}
+.day .skyline path{fill:#a5cfc6}
+.day .skyline path+path{fill:#7fb6ab}
+.day .glass,.day .bar{background:linear-gradient(155deg,rgba(255,255,255,.88),rgba(255,255,255,.56) 42%,rgba(255,255,255,.5) 70%,rgba(255,255,255,.8));
+ box-shadow:inset 0 1.5px 1px #fff,inset 0 -1px 1px rgba(255,255,255,.9),inset 0 18px 24px -16px #fff,0 1px 0 #fff,0 7px 0 -1px #b4d2c9,0 8px 0 -1px #8fb8ad,0 24px 30px -12px rgba(33,78,72,.38)}
+.day .glass::before,.day .bar::before{background:linear-gradient(135deg,#fff,rgba(120,175,163,.45) 30%,rgba(120,175,163,.35) 62%,rgba(240,190,96,.9))}
+.day .round.glass,.day .btn.glass{box-shadow:inset 0 1.5px 1px #fff,0 4px 0 #a6c8be,0 5px 0 #8fb8ad,0 12px 16px -4px rgba(33,78,72,.35)}
+.day .bar{background:linear-gradient(rgba(255,255,255,.85),rgba(255,255,255,.55)),rgba(236,247,243,.5);box-shadow:inset 0 1.5px 1px #fff,0 5px 0 -1px #b4d2c9,0 6px 0 -1px #8fb8ad,0 20px 26px -8px rgba(33,78,72,.45)}
+.day #actions{background:linear-gradient(#fff,rgba(255,255,255,.75)),rgba(236,247,243,.85)}
+.day .bar button{color:#2f4f49}
+.day .bar button[aria-current=page]{color:#0c302c}
+.day .lens{background:linear-gradient(160deg,#fff,rgba(214,234,227,.75) 60%,rgba(255,226,164,.85));box-shadow:inset 0 1px 1px #fff,0 0 0 1px rgba(60,120,108,.2),0 4px 10px rgba(33,78,72,.25)}
+.day .seg{background:rgba(120,168,157,.3);box-shadow:inset 0 3px 6px rgba(33,78,72,.25),inset 0 -1px 0 #fff}
+.day .seg button{color:#33524b}
+.day .seg button[aria-pressed=true]{color:#1d2a1c}
+.day .facts div{background:rgba(120,168,157,.24);box-shadow:inset 0 3px 6px rgba(33,78,72,.2),inset 0 -1px 0 #fff}
+.day .in{background-color:rgba(255,255,255,.8);color:#0c302c;color-scheme:light;box-shadow:inset 0 2px 4px rgba(33,78,72,.2),inset 0 0 0 1px #87aaa0}
+.day .in:focus{box-shadow:inset 0 0 0 2.5px #b57a16}
+.day .in::placeholder{color:#5c776f}
+.day select.in{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%233d5a53' stroke-width='2'/%3E%3C/svg%3E")}
+.day select.in option{background:#fff;color:#0c302c}
+.day .in.bad{box-shadow:inset 0 0 0 2px #b3402b}
+.day .err{color:#9c2f1c}
+.day :focus-visible{outline-color:#9a6510}
+.day .row+.row{border-top-color:rgba(33,78,72,.16)}
+.day .row:active{background:rgba(120,168,157,.2)}
+.day .big{color:#0b3b36}
+.day .flip b{text-shadow:0 1px 0 #3f7f75,0 2px 0 #5c978d,0 3px 0 #7db0a6,0 9px 14px rgba(33,78,72,.28)}
+.day .windows button{background:#2c5f59;color:#e6f2ee}
+.day .windows .lit{background:linear-gradient(var(--lit),var(--low));color:#1d2a1c}
+.day .tag{background:rgba(74,120,110,.2);color:#23443d}
+.day .tag.s1{background:linear-gradient(#ffe5ac,#f0b952);color:#1d2a1c}
+.day .tag.s2{background:#f0cfa6;color:#1d2a1c}
+.day .sw i{background:#8fb0a6;box-shadow:inset 0 2px 4px rgba(33,78,72,.3)}
+.day .sw input:checked+i{background:#e2a93f}
+.day .sw i::after{background:linear-gradient(#fff,#eef5f2)}
+.day .veil{background:rgba(38,74,69,.45)}
+.day .veil>div{background:linear-gradient(155deg,#fff,#eaf4f0 45%,#fdf6e6)}
+.day #lock{background:linear-gradient(#bfe3e6,#e3f1ea 60%,#fae6c4)}
+.day #toast{background:#0c302c;color:#f4faf7}
+.day .mark path:first-child{fill:#0b5c48}
+.day .looks i{box-shadow:0 0 0 1px #fff,0 4px 0 #a6c8be,0 12px 14px -4px rgba(33,78,72,.35)}
+.day .looks [aria-pressed=true] i{box-shadow:0 0 0 3px #e0a23c,0 7px 0 1px #a8702a,0 14px 16px -4px rgba(33,78,72,.4)}
+.day .paper{box-shadow:0 2px 0 #fff,0 4px 0 #d5e2dc,0 6px 0 #b3c9c0,0 7px 0 #96b0a6,0 30px 38px -14px rgba(33,78,72,.5)}
+.day .slot::before{background:linear-gradient(#fff,#b9d5cc 55%,#8fb8ad);box-shadow:inset 0 1.5px 1px #fff,0 7px 10px rgba(33,78,72,.35)}
+.day .sr:focus-visible{background:#fff}

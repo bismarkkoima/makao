@@ -89,10 +89,10 @@ function init() {
   try { R = new WebGLRenderer({canvas, alpha: true, antialias: true, powerPreference: 'low-power'}); } catch (e) { return false; }
   R.outputColorSpace = SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap; R.shadowMap.autoUpdate = false;
   scene = new Scene(); camera = new PerspectiveCamera(24, 1, 1, 120); rig = new Group(); scene.add(rig);
-  scene.add(new HemisphereLight('#bfe6e4', '#b98560', 1.75));
+  scene.add(scene.userData.hemi = new HemisphereLight('#bfe6e4', '#b98560', 1.75));
   sun = new DirectionalLight('#ffd9a0', 2.7); sun.position.set(-9, 13, 12); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -.0006; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, {left: -10, right: 10, top: 13, bottom: -5, near: 2, far: 40}); scene.add(sun);
-  const rim = new DirectionalLight('#6fd0c4', 1.1); rim.position.set(9, 6, -6); scene.add(rim);
+  const rim = new DirectionalLight('#6fd0c4', 1.1); rim.position.set(9, 6, -6); scene.add(rim); scene.userData.rim = rim;
   canvas.addEventListener('pointerdown', e => { drag = {x: e.clientX, y: e.clientY, at: yawTo, moved: false, t: e.timeStamp}; wake(); });
   addEventListener('pointermove', e => { if (!drag) return; const d = e.clientX - drag.x; if (Math.abs(d) > 7) drag.moved = true; if (drag.moved) { yawTo = Math.max(-1.05, Math.min(1.05, drag.at + d * .0085)); wake(); } });
   const up = e => { if (!drag) return; const d = drag; drag = null; if (!d.moved && e.type === 'pointerup' && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) tap(e); if (d.moved) setTimeout(() => { if (!drag) { yawTo = yawTo < -.1 ? -HOME : HOME; wake(); } }, 1400); };
@@ -171,8 +171,14 @@ function build(o) {
   for (let x = -SWD / 2 + .55; x < SWD / 2 - .3; x += .95) g.add(mesh(new BoxGeometry(.5, .012, .07), material('dash', () => mat('#e8d9b0')), x, .034, zc + SD / 2 - 1, false));
   g.add(mesh(new BoxGeometry(SWD - .3, .06, .1), material('kerb', () => mat('#7fa39c')), 0, .03, zc + SD / 2 - 1.82));
   const t1 = tree(), t2 = tree(), l = lamp(), v = matatu(); t1.position.set(-W / 2 - .85, 0, .9); t2.position.set(W / 2 + .85, 0, -.6); t2.scale.setScalar(1.25); l.position.set(W / 2 + .55, 0, front + .75); l.rotation.y = Math.PI; v.position.set(-W / 2 + .6, .02, zc + SD / 2 - 1); g.add(t1, t2, l, v);
-  const p = new PointLight('#ffc36a', 9, 7, 1.8); p.position.set(0, 1.3, front + 1.4); g.add(p);
+  const p = new PointLight('#ffc36a', 9, 7, 1.8); p.position.set(0, 1.3, front + 1.4); g.add(p); scene.userData.door = p;
   rig.add(g); fit = {w: SWD, h: H + 1.9, d: SD}; R.shadowMap.needsUpdate = true;
+}
+function daylight(d) {
+  const L = scene.userData; L.hemi.color.set(d ? '#ffffff' : '#bfe6e4'); L.hemi.groundColor.set(d ? '#e6c9a6' : '#b98560'); L.hemi.intensity = d ? 2.5 : 1.75;
+  sun.color.set(d ? '#fff4dc' : '#ffd9a0'); sun.intensity = d ? 3.1 : 2.7; L.rim.intensity = d ? .3 : 1.1;
+  for (const [k, n, y] of [['slab', C.slab, '#a9c7a4'], ['road', C.road, '#5d7177'], ['kerb', '#7fa39c', '#f4f3e6'], ['leaf', '#3f8a72', '#4fa873'], ['leaf2', '#5aa587', '#79c78f'], ['tank', '#143a38', '#2c5b58'], ['band', '#3d6660', '#6fa39a'], ['slab2', '#5d8680', '#e6e3d2']]) if (M[k]) M[k].color.set(d ? y : n);
+  if (M.glow) M.glow.opacity = d ? 0 : 1; if (L.door) L.door.intensity = d ? 0 : 9;
 }
 function frameUp() {
   const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return false;
@@ -185,7 +191,7 @@ function tick(now) {
   raf = 0; if (!host || !host.isConnected || document.hidden) return;
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   if (!frameUp()) return;
-  const calm = light ? 0 : Math.max(0, Math.min(1, (awake - now) / 1500));
+  const dim = scene.userData.hemi.intensity > 2 ? .45 : 1, calm = light ? 0 : Math.max(0, Math.min(1, (awake - now) / 1500));
   vel += ((yawTo - yaw) * 60 - vel * 12) * dt; yaw += vel * dt;
   pop += (1 - pop) * Math.min(1, dt * 5); if (light) pop = 1;
   rig.rotation.y = yaw + Math.sin(now / 1900) * .055 * calm; rig.scale.setScalar(.82 + .18 * pop); rig.position.y = (1 - pop) * -1.6;
@@ -193,7 +199,7 @@ function tick(now) {
   for (const p of panes) {
     if (p.wait > 0) p.wait -= dt; else p.v += (p.to - p.v) * Math.min(1, dt * 7);
     if (light) p.v = p.to;
-    const e = p.v, fl = p.to && p.v > .05 && p.v < .7 ? .75 + .25 * Math.sin(now / 28) : 1; p.lit.material.opacity = e * fl; p.lit.visible = e > .01; p.glow.material.opacity = e * fl * (p.half ? .3 : .5); p.glow.visible = e > .01;
+    const e = p.v, fl = p.to && p.v > .05 && p.v < .7 ? .75 + .25 * Math.sin(now / 28) : 1; p.lit.material.opacity = e * fl; p.lit.visible = e > .01; p.glow.material.opacity = e * fl * (p.half ? .3 : .5) * dim; p.glow.visible = e > .01;
     p.press *= Math.pow(.002, dt); p.dark.position.z = p.z - p.press * .02; p.glow.material.opacity += p.press * .5;
   }
   R.render(scene, camera);
@@ -204,7 +210,7 @@ window.Street = {
     if (!init()) return false;
     light = !!o.light; onPick = o.pick; host = el; el.prepend(canvas); canvas.setAttribute('aria-label', o.say || ''); size = {w: 0, h: 0};
     const s = JSON.stringify([o.cols, o.windows, o.sign]); if (s !== sig) { const grown = !sig || JSON.parse(sig)[0] !== o.cols || JSON.parse(sig)[1].length !== o.windows.length; const was = Object.fromEntries(panes.map(p => [p.id, p.v])); sig = s; build(o); if (grown) pop = 0; else panes.forEach(p => { if (was[p.id] != null) p.v = p.half ? 0 : was[p.id]; p.wait *= .5; }); }
-    wake(); return true;
+    daylight(!!o.day); wake(); return true;
   },
   leave() { host = null; cancelAnimationFrame(raf); raf = 0; },
   wake

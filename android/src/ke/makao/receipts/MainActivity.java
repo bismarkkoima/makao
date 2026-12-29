@@ -8,6 +8,7 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.media.MediaScannerConnection;
 import android.net.Uri;
 import android.os.Build;
@@ -23,6 +24,7 @@ import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.util.AtomicFile;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -98,6 +100,15 @@ public class MainActivity extends Activity {
         });
     }
 
+    @Override public void onConfigurationChanged(Configuration c) {
+        super.onConfigurationChanged(c);
+        web.evaluateJavascript("window.onNight&&onNight(" + dark(c) + ")", null);
+    }
+
+    private static boolean dark(Configuration c) {
+        return (c.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+    }
+
     @Override protected void onDestroy() {
         web.destroy();
         super.onDestroy();
@@ -168,6 +179,21 @@ public class MainActivity extends Activity {
 
     /** Called from app.js. These run on a background thread. */
     private class Bridge {
+        @JavascriptInterface public boolean night() { return dark(getResources().getConfiguration()); }
+
+        /** Matches the phone's own bars to light or dark mode. */
+        @JavascriptInterface public void bars(final boolean day) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    getWindow().setStatusBarColor(day ? 0xffbfe3e6 : 0xff0a2c30);
+                    getWindow().setNavigationBarColor(day ? 0xffe9d9bd : 0xff0a1f1d);
+                    web.setBackgroundColor(day ? 0xffbfe3e6 : 0xff0a2c30);
+                    // 0x10: dark icons on the navigation bar, Android 8 and newer
+                    getWindow().getDecorView().setSystemUiVisibility(day ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | 0x10 : 0);
+                }
+            });
+        }
+
         private AtomicFile records() { return new AtomicFile(new File(getFilesDir(), "makao.json")); }
 
         @JavascriptInterface public synchronized String load() {

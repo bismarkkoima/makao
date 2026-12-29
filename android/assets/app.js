@@ -17,7 +17,7 @@ const MARK = '<svg class="mark" viewBox="0 0 36 48" aria-hidden="true"><path fil
 /* ---------- data, kept only on this phone ---------- */
 const BLANK = {v: 1, receipts: [], tenants: [], draft: null, settings: {
   brand: 'Makao', currency: 'KES', unit: 'shillings', prefix: 'RCPT-', next: 1, digits: 6, rentNote: 'flat', by: '', footer: '', logo: '', logoW: 54,
-  method: 'M-Pesa', rows: DEFAULT_ROWS, page: 'receipt', light: false, pin: '', salt: ''}};
+  method: 'M-Pesa', rows: DEFAULT_ROWS, page: 'receipt', light: false, theme: 'auto', look: 'dusk', pin: '', salt: ''}};
 let db;
 function normal(o) {
   if (!o || typeof o !== 'object' || !Array.isArray(o.receipts)) throw new Error('That file is not a Makao backup');
@@ -66,7 +66,7 @@ const utf8 = s => { let o = ''; new TextEncoder().encode(s).forEach(b => { o += 
 function lens(el) {
   if (!el || el.hidden) return;
   const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), key = 'lens' + w + 'x' + h;
-  if (db.settings.light) { el.style.backdropFilter = 'none'; el.classList.remove('rf'); el.style.backgroundColor = 'rgba(16,58,57,.96)'; return; }
+  if (db.settings.light) { el.style.backdropFilter = 'none'; el.classList.remove('rf'); el.style.backgroundColor = 'var(--solid)'; return; }
   el.style.backgroundColor = ''; el.classList.add('rf');
   if (!w || !h) return;
   if (!document.getElementById(key)) {
@@ -82,6 +82,15 @@ function lens(el) {
   }
   el.style.backdropFilter = `url(#${key}) saturate(1.6)`;
 }
+
+/* ---------- light and dark ---------- */
+let phoneDark = true;
+try { phoneDark = N && N.night ? N.night() : matchMedia('(prefers-color-scheme:dark)').matches; } catch (e) {}
+const isDay = () => db.settings.theme === 'day' || (db.settings.theme !== 'night' && !phoneDark);
+function paint() { const d = isDay(); document.documentElement.classList.toggle('day', d); try { if (N && N.bars) N.bars(d); } catch (e) {} }
+window.onNight = v => { phoneDark = v; const was = document.documentElement.classList.contains('day'); paint(); if (was !== isDay()) { bars(); street(); const b = $('[data-act=theme]'); if (b) b.outerHTML = themeButton(); } };
+if (!N) matchMedia('(prefers-color-scheme:dark)').addEventListener('change', e => onNight(e.matches));
+const themeButton = () => `<button class="round glass" data-act="theme" aria-label="Switch to ${isDay() ? 'dark' : 'light'} mode"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${isDay() ? '<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z"/>' : '<circle cx="12" cy="12" r="4.200"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>'}</svg></button>`;
 
 /* ---------- screens ---------- */
 const view = $('#view'), nav = $('#nav'), actions = $('#actions');
@@ -118,7 +127,7 @@ function listHTML() {
 }
 function home() {
   const W = windowsNow(), yr = S.mode === 'year', l = db.receipts.filter(r => paidIn(r, S.y, yr ? null : S.m)), a = money(sum(l)), owe = l.reduce((t, r) => t + Receipt.arrears(r), 0);
-  return `<header class="top">${MARK}<h1>${esc(db.settings.brand || 'Receipts')}</h1></header>
+  return `<header class="top">${MARK}<h1>${esc(db.settings.brand || 'Receipts')}</h1>${themeButton()}</header>
   <p class="lead">${yr ? S.y : MONTHS[S.m] + ' ' + S.y} rent received</p>
   <p class="big" style="font-size:${Math.min(62, Math.floor(440 / Math.max(6, a.length)))}px"><i>${esc(db.settings.currency)}</i>${flip(a)}</p>
   <div id="stage">${W.map(w => `<button class="sr" data-act="win" data-id="${w.id}">${esc(saying(w))}</button>`).join('')}</div>
@@ -172,7 +181,7 @@ function street() {
   const el = $('#stage'); if (!el) return Street.leave();
   const w = windowsNow(), n = w.length, cols = S.mode === 'year' ? 6 : n <= 6 ? 3 : n <= 12 ? 4 : n <= 20 ? 5 : 6;
   const names = [...new Set(db.tenants.map(t => t.property).filter(Boolean))];
-  const ok = Street.mount(el, {cols, windows: w.map(({id, label, state}) => ({id, label, state})), sign: names.length === 1 && names[0].length < 22 ? names[0] : db.settings.brand, light: db.settings.light, pick: pickWindow, say: 'A building with a lit window for each rent paid'});
+  const ok = Street.mount(el, {cols, windows: w.map(({id, label, state}) => ({id, label, state})), sign: names.length === 1 && names[0].length < 22 ? names[0] : db.settings.brand, light: db.settings.light, day: isDay(), pick: pickWindow, say: 'A building with a lit window for each rent paid'});
   if (!ok) { el.className = 'glass flat'; el.innerHTML = `<div class="windows" style="margin:0">${w.map(x => `<button class="${x.state ? 'lit' : ''}" data-act="win" data-id="${x.id}">${esc(x.label)}</button>`).join('') || '<p class="sub">Save a tenant to see their window here.</p>'}</div>`; }
 }
 /* The receipt leans with your finger, or with the phone if it has a motion sensor */
@@ -224,7 +233,7 @@ function edit() {
   <section class="glass"><details data-d="text" ${open.text ? 'open' : ''}><summary>${tok('text')}Change any wording</summary><small class="hint">The pale text is what the receipt says now. Type over it to change it.</small>
   ${f(r, 'text.title', 'Heading')}${f(r, 'text.words', 'Amount in words')}
   ${yr ? '' : `<div class="two">${f(r, 'text.paidHead', 'Lit window')}${f(r, 'text.paidSub', 'Under it')}</div><div class="two">${f(r, 'text.nextHead', 'Dark window')}${f(r, 'text.nextSub', 'Under it')}</div>`}
-  <div class="two">${f(r, 'text.wallLeft', 'Wall, left')}${f(r, 'text.wallRight', 'Wall, right')}</div>${area(r, 'footer', 'Line at the bottom', 'None')}</details></section>
+  <div class="two">${f(r, 'text.wallLeft', 'Wall, left')}${f(r, 'text.wallRight', 'Wall, right')}</div>${area(r, 'footer', 'Line at the bottom', 'None')}${r.look && r.look !== 'classic' ? `<div class="line"><b>Stamp and receipt number strip</b><span class="sw"><input type="checkbox" data-k="stamp" ${r.noStamp ? '' : 'checked'} aria-label="Stamp and receipt number strip"><i></i></span></div>` : ''}</details></section>
   <section class="glass">${h2('eye', 'Preview')}<div class="tilt"><div class="paper" id="mini"></div></div></section>`;
 }
 let lt;
@@ -241,7 +250,7 @@ function live() { // refresh the preview and the automatic wording
 function show() {
   const r = db.receipts.find(x => x.id === S.id); if (!r) { S.screen = 'home'; return home(); }
   return headBar(r.number || 'Receipt', `<button class="round glass" data-act="more" aria-label="More">${icon('more')}</button>`) +
-  `<div class="${S.born ? 'slot' : ''}"><div class="tilt"><div class="paper">${Receipt.svg(r, db.settings).svg}<div class="acts"><button data-act="pdf">Save PDF</button><button data-act="wa">WhatsApp</button><button data-act="jpg">Save JPG</button></div></div></div></div>
+  `<div class="looks" role="group" aria-label="Receipt design">${drawLook.names.map(([k, t]) => `<button data-act="look" data-look="${k}" aria-pressed="${(r.look || 'classic') === k}"><i>${Receipt.svg(Object.assign({}, r, {look: k}), db.settings).svg}</i>${t}</button>`).join('')}</div><div class="${S.born ? 'slot' : ''}"><div class="tilt"><div class="paper">${Receipt.svg(r, db.settings).svg}<div class="acts"><button data-act="pdf">Save PDF</button><button data-act="wa">WhatsApp</button><button data-act="jpg">Save JPG</button></div></div></div></div>
   <div style="margin-top:26px">${seg('page', [['receipt', 'Receipt size PDF'], ['a4', 'A4 PDF']], db.settings.page)}</div>`;
 }
 function tenant() {
@@ -263,6 +272,7 @@ function settings() {
   <details style="margin-top:20px" data-d="rows" ${(S.open || {}).rows ? 'open' : ''}><summary>Lines on every new receipt</summary><small class="hint">Switch on Paid on, Receipt No. or M-Pesa code to print them.</small>${rowsEditor(s)}</details></section>
   <section class="glass">${h2('safe', 'Keep it safe')}<p class="hint" style="margin:0 0 14px">Everything is stored only on this phone. If the app is removed or the phone is lost, only a backup brings it back.</p>
   <div class="stack"><button class="btn gold" data-act="backup">Save a backup</button><button class="btn glass" data-act="restore">Bring back a backup</button><button class="btn glass" data-act="pin">${s.pin ? 'Change or remove the PIN' : 'Lock the app with a PIN'}</button></div></section>
+  <section class="glass">${h2('eye', 'Light or dark')}${seg('theme', [['day', 'Light'], ['night', 'Dark'], ['auto', 'Phone']], s.theme)}<small class="hint">Phone follows your phone's own setting.</small></section>
   <section class="glass"><div class="line" style="margin:0">${tok('glass')}<span style="flex:1"><b>Lighter effects</b><small class="hint" style="margin:2px 0 0">Turn on if the app feels slow.</small></span><span class="sw"><input type="checkbox" data-k="light" ${s.light ? 'checked' : ''} aria-label="Lighter effects"><i></i></span></div></section>`;
 }
 
@@ -271,7 +281,7 @@ const autoNumber = () => db.settings.prefix + pad(Math.max(1, parseInt(db.settin
 function newReceipt(t) {
   const s = db.settings, d = new Date();
   const r = {id: uid(), cycle: 'monthly', year: d.getFullYear(), month: d.getMonth(), months: 1, amount: '', rent: '', arrears: '', rentNote: s.rentNote, tenant: '', phone: '', house: '', property: '',
-    date: today(), time: pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2), method: s.method, code: '', by: s.by, number: autoNumber(), note: '', footer: s.footer, lit: null, text: {}, rows: clone(s.rows)};
+    date: today(), time: pad(d.getHours(), 2) + ':' + pad(d.getMinutes(), 2), method: s.method, code: '', by: s.by, number: autoNumber(), note: '', footer: s.footer, look: s.look, lit: null, text: {}, rows: clone(s.rows)};
   if (t) fillTenant(r, t);
   startEdit(r, true);
 }
@@ -372,10 +382,12 @@ function setLogo(file) {
 }
 function restore(file) {
   file.text().then(t => { const d = normal(JSON.parse(t));
-    sheet('Replace what is here?', `The backup has ${d.receipts.length} receipts and ${d.tenants.length} tenants. It replaces the ${db.receipts.length} receipts on this phone.`, [{t: 'Keep what is here', gold: 1}, {t: 'Replace', f: () => { d.settings.pin = db.settings.pin; d.settings.salt = db.settings.salt; d.draft = null; db = d; save(); go('home'); toast('Backup brought back'); }}]);
+    sheet('Replace what is here?', `The backup has ${d.receipts.length} receipts and ${d.tenants.length} tenants. It replaces the ${db.receipts.length} receipts on this phone.`, [{t: 'Keep what is here', gold: 1}, {t: 'Replace', f: () => { d.settings.pin = db.settings.pin; d.settings.salt = db.settings.salt; d.draft = null; db = d; save(); paint(); go('home'); toast('Backup brought back'); }}]);
   }).catch(() => toast('That file is not a Makao backup'));
 }
 const act = {
+  theme: () => { db.settings.theme = isDay() ? 'night' : 'day'; save(); paint(); bars(); street(); $('[data-act=theme]').outerHTML = themeButton(); },
+  look: b => { const r = cur(); r.look = db.settings.look = b.dataset.look; if (!save()) return; const y = scrollY; S.born = false; draw(); scrollTo(0, y); if (!db.settings.light) { const p = $('.tilt'); p.classList.add('turn'); setTimeout(() => p.classList.remove('turn'), 600); } $(`[data-look="${r.look}"]`).focus({preventScroll: true}); },
   tab: b => go(b.dataset.tab), back: leave, new: () => newReceipt(), save: saveReceipt, edit: () => startEdit(clone(cur()), false),
   open: b => go('show', {id: b.dataset.id}), pdf: () => out('pdf'), jpg: () => out('jpg'), wa: () => out('wa'), print: () => out('print'), csv,
   win: b => pickWindow(b.dataset.id),
@@ -387,6 +399,7 @@ const act = {
     if (n === 'mode') { S.mode = v; S.q = ''; later(() => S.screen === 'home' && draw()); }
     if (n === 'cycle' && ed.r.cycle !== v) { ed.r.cycle = v; ed.r.lit = null; ed.r.month = v === 'yearly' ? 0 : new Date().getMonth(); ed.r.months = 1; later(() => { if (S.screen === 'edit') { const y = scrollY; draw(); scrollTo(0, y); } }); }
     if (n === 'tcycle') S.t.cycle = v;
+    if (n === 'theme') { db.settings.theme = v; save(); paint(); bars(); }
     if (n === 'page') { db.settings.page = v; save(); }
   },
   lit: b => { const a = Receipt.monthStates(ed.r).map(x => x ? 1 : 0); a[b.dataset.i] = a[b.dataset.i] ? 0 : 1; ed.r.lit = a; live(); },
@@ -407,7 +420,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-act]
 document.addEventListener('input', e => {
   const i = e.target; if (i.id === 'q') { S.q = i.value; $('#list').innerHTML = listHTML(); return; }
   const k = i.dataset.k; if (!k) return;
-  const o = target(); set(o, k, i.type === 'checkbox' ? i.checked : i.value);
+  const o = target(); if (k === 'stamp') { o.noStamp = !i.checked; return live(); } set(o, k, i.type === 'checkbox' ? i.checked : i.value);
   if (i.classList.contains('bad')) { i.classList.remove('bad'); const x = i.parentNode.querySelector('.err'); if (x) x.remove(); }
   if (S.screen === 'settings') { saveSoon(); if (k === 'light') bars(); return; }
   if (S.screen === 'edit') {
@@ -419,7 +432,7 @@ document.addEventListener('input', e => {
 document.addEventListener('toggle', e => { const d = e.target.dataset && e.target.dataset.d; if (d) (S.open = S.open || {})[d] = e.target.open; }, true);
 addEventListener('resize', () => bars());
 
-db = load();
+db = load(); paint();
 Receipt.loadFonts().then(() => {
   lock();
   if (db.draft && db.draft.rows && (db.draft.amount || db.draft.tenant)) { startEdit(db.draft, true); ed.base = ''; toast('Picked up where you left off'); } else draw();
